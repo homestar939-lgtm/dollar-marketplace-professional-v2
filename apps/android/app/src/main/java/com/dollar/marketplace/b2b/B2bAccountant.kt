@@ -45,6 +45,9 @@ fun B2bAccountantScreen(state: B2bState) {
     var message by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var refresh by remember { mutableIntStateOf(0) }
+    var expandedScreen by remember { mutableStateOf<String?>(null) }
+    var selectedInvoiceId by remember { mutableStateOf<String?>(null) }
+    var selectedReceiptId by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(refresh, state.realtimeRefreshVersion) {
@@ -54,6 +57,14 @@ fun B2bAccountantScreen(state: B2bState) {
         runCatching { state.api.receipts(status = "SENT") }.onSuccess { receipts = it.data }
         runCatching { state.api.financialReport() }.onSuccess { report = it }
         loading = false
+    }
+
+    when {
+        selectedInvoiceId != null -> { B2bAccountantInvoiceDetailScreen(state, selectedInvoiceId!!, onBack = { selectedInvoiceId = null }); return }
+        selectedReceiptId != null -> { B2bAccountantReceiptDetailScreen(state, selectedReceiptId!!, onBack = { selectedReceiptId = null }); return }
+        expandedScreen == "INVOICES" -> { B2bAccountantInvoiceListScreen(state) { selectedInvoiceId = it }; return }
+        expandedScreen == "RECEIPTS" -> { B2bAccountantReceiptListScreen(state) { selectedReceiptId = it }; return }
+        expandedScreen == "REPORT" -> { B2bAccountantFinancialReportScreen(state); return }
     }
 
     fun act(block: suspend () -> Unit, success: String) {
@@ -85,6 +96,11 @@ fun B2bAccountantScreen(state: B2bState) {
         }
 
         B2bMessage(message, isError = true)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            TextButton(onClick = { expandedScreen = "INVOICES" }) { Text("سجل الفواتير", color = Pal.Gold) }
+            TextButton(onClick = { expandedScreen = "RECEIPTS" }) { Text("سجل السندات", color = Pal.Gold) }
+            TextButton(onClick = { expandedScreen = "REPORT" }) { Text("التقرير المالي", color = Pal.Gold) }
+        }
 
         B2bCard(title = "فواتير بانتظار المراجعة (${invoices.size})") {
             if (invoices.isEmpty()) {

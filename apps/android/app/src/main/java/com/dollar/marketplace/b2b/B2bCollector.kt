@@ -39,6 +39,8 @@ fun B2bCollectorScreen(state: B2bState) {
     var initialBuyerId by remember { mutableStateOf<String?>(null) }
     var showStats by remember { mutableStateOf(false) }
     var selectedReceiptId by remember { mutableStateOf<String?>(null) }
+    var expandedScreen by remember { mutableStateOf<String?>(null) }
+    var selectedBuyerId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(refresh, state.realtimeRefreshVersion) {
         loading = true
@@ -48,6 +50,15 @@ fun B2bCollectorScreen(state: B2bState) {
         loading = false
     }
 
+    selectedBuyerId?.let { buyerId ->
+        B2bCollectorBuyerDetailScreen(state, buyerId, onBack = { selectedBuyerId = null }, onCreateReceipt = { initialBuyerId = it; showCreateReceipt = true })
+        return
+    }
+    when (expandedScreen) {
+        "BUYERS" -> { B2bCollectorBuyerListScreen(state, onBuyerSelected = { selectedBuyerId = it }, onCreateReceipt = { initialBuyerId = it; showCreateReceipt = true }); return }
+        "RECEIPTS" -> { B2bCollectorReceiptListScreen(state, onReceiptSelected = { selectedReceiptId = it }); return }
+        "PROFILE" -> { B2bCollectorProfileScreen(state, onBack = { expandedScreen = null }); return }
+    }
     selectedReceiptId?.let { receiptId ->
         B2bCollectorReceiptViewerScreen(state, receiptId) { selectedReceiptId = null }
         return
@@ -86,6 +97,11 @@ fun B2bCollectorScreen(state: B2bState) {
             Spacer(Modifier.height(10.dp))
         }
         B2bMessage(message, isError = false)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = { expandedScreen = "BUYERS" }) { Text("قائمة المشترين", color = Pal.Gold) }
+            TextButton(onClick = { expandedScreen = "RECEIPTS" }) { Text("سجل السندات", color = Pal.Gold) }
+            TextButton(onClick = { expandedScreen = "PROFILE" }) { Text("الملف الشخصي", color = Pal.Gold) }
+        }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             B2bPrimaryButton("إنشاء سند قبض") { initialBuyerId = null; showCreateReceipt = true }
             B2bGhostButton("إحصاءات الفترات") { showStats = true }
