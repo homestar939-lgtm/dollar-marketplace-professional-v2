@@ -48,6 +48,8 @@ fun B2bAdminScreen(state: B2bState) {
     var message by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var refresh by remember { mutableIntStateOf(0) }
+    var expandedScreen by remember { mutableStateOf<String?>(null) }
+    var selectedInvoiceId by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val roles = listOf("ADMIN", "WAREHOUSE", "COLLECTOR", "ACCOUNTANT", "BUYER")
 
@@ -56,6 +58,15 @@ fun B2bAdminScreen(state: B2bState) {
         runCatching { state.api.users() }.onSuccess { users = it.data }.onFailure { message = it.message }
         runCatching { state.api.agencies() }.onSuccess { agencies = it.data }
         loading = false
+    }
+
+    if (selectedInvoiceId != null) {
+        B2bAdminInvoiceViewer(state, selectedInvoiceId.orEmpty()) { selectedInvoiceId = null }
+        return
+    }
+    expandedScreen?.let { screen ->
+        B2bAdminExpandedRoute(state, screen, onBack = { expandedScreen = null }, onInvoiceCreated = { selectedInvoiceId = it })
+        return
     }
 
     Column(
@@ -70,6 +81,33 @@ fun B2bAdminScreen(state: B2bState) {
         }
 
         B2bMessage(message, isError = true)
+        B2bCard(title = "الشاشات الإدارية والتقارير") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                TextButton(onClick = { expandedScreen = "REPORTS" }) { Text("التقارير", color = Pal.Gold) }
+                TextButton(onClick = { expandedScreen = "INVOICE_CREATE" }) { Text("إنشاء فاتورة", color = Pal.Gold) }
+                TextButton(onClick = { expandedScreen = "COLLECTIONS" }) { Text("التحصيل", color = Pal.Gold) }
+                TextButton(onClick = { expandedScreen = "USERS" }) { Text("المستخدمون", color = Pal.Gold) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                TextButton(onClick = { expandedScreen = "AGENCIES" }) { Text("الوكالات", color = Pal.Gold) }
+                TextButton(onClick = { expandedScreen = "INVOICES" }) { Text("الفواتير", color = Pal.Gold) }
+                TextButton(onClick = { expandedScreen = "RECEIPTS" }) { Text("السندات", color = Pal.Gold) }
+                TextButton(onClick = { expandedScreen = "AUDIT" }) { Text("التدقيق", color = Pal.Gold) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                TextButton(onClick = { expandedScreen = "NOTIFICATIONS" }) { Text("الإشعارات", color = Pal.Gold) }
+                TextButton(onClick = { expandedScreen = "STOCK" }) { Text("حركات المخزون", color = Pal.Gold) }
+                TextButton(onClick = { expandedScreen = "PERMISSIONS" }) { Text("الصلاحيات", color = Pal.Gold) }
+                TextButton(onClick = { expandedScreen = "APPROVALS" }) { Text("الموافقات", color = Pal.Gold) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                TextButton(onClick = { expandedScreen = "RECEIPT_SETTINGS" }) { Text("إعدادات السند", color = Pal.Gold) }
+                TextButton(onClick = { expandedScreen = "POLICIES" }) { Text("السياسات المالية", color = Pal.Gold) }
+                TextButton(onClick = { expandedScreen = "ARCHIVE" }) { Text("الأرشيف", color = Pal.Gold) }
+                TextButton(onClick = { expandedScreen = "SYNC" }) { Text("المزامنة", color = Pal.Gold) }
+            }
+            TextButton(onClick = { expandedScreen = "CATEGORIES" }) { Text("التصنيفات والوحدات", color = Pal.Gold) }
+        }
 
         B2bCard(title = "إنشاء حساب موظف") {
             field("الاسم", name) { name = it }
@@ -196,4 +234,39 @@ private fun field(label: String, value: String, onChange: (String) -> Unit) {
         )
     )
     Spacer(Modifier.height(8.dp))
+}
+
+
+@Composable
+private fun B2bAdminExpandedRoute(
+    state: B2bState,
+    screen: String,
+    onBack: () -> Unit,
+    onInvoiceCreated: (String) -> Unit
+) {
+    Column(Modifier.fillMaxSize()) {
+        TextButton(onClick = onBack) { Text("رجوع إلى لوحة المدير", color = Pal.Gold) }
+        when (screen) {
+            "REPORTS" -> B2bAdminReports(state)
+            "KPI" -> B2bAdminKpiDetail(state)
+            "INVOICE_CREATE" -> B2bAdminInvoiceCreator(state, onInvoiceCreated)
+            "INVOICES" -> B2bAdminInvoiceViewer(state, "")
+            "RECEIPTS" -> B2bAdminReceiptViewer(state, "")
+            "COLLECTIONS" -> B2bAdminCollections(state)
+            "USERS" -> B2bAdminUsers(state)
+            "AGENCIES" -> B2bAdminAgencySettings(state)
+            "AUDIT" -> B2bAdminAuditLog(state)
+            "NOTIFICATIONS" -> B2bAdminNotifications(state)
+            "STOCK" -> B2bAdminStockMovements(state)
+            "STOCK_ALERTS" -> B2bAdminStockAlerts(state)
+            "PERMISSIONS" -> B2bAdminPermissions(state)
+            "RECEIPT_SETTINGS" -> B2bAdminReceiptSettings(state)
+            "POLICIES" -> B2bAdminFinancialPolicies(state)
+            "APPROVALS" -> B2bAdminApprovals(state)
+            "ARCHIVE" -> B2bAdminArchive(state)
+            "SYNC" -> B2bAdminSystemSync(state)
+            "CATEGORIES" -> B2bAdminCategories(state)
+            else -> B2bAdminKpiDetail(state)
+        }
+    }
 }

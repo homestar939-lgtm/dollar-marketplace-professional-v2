@@ -36,6 +36,8 @@ fun B2bWarehouseScreen(state: B2bState) {
     var message by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var refresh by remember { mutableIntStateOf(0) }
+    var expandedScreen by remember { mutableStateOf<String?>(null) }
+    var selectedInvoice by remember { mutableStateOf<B2bInvoice?>(null) }
 
     LaunchedEffect(refresh, state.realtimeRefreshVersion) {
         loading = true
@@ -48,6 +50,15 @@ fun B2bWarehouseScreen(state: B2bState) {
         loading = false
     }
 
+    selectedInvoice?.let { invoice ->
+        B2bWarehouseInvoiceViewerScreen(invoice) { selectedInvoice = null }
+        return
+    }
+    when (expandedScreen) {
+        "INVOICES" -> { B2bWarehouseInvoiceListScreen(state, onOpenInvoice = { selectedInvoice = it }) { expandedScreen = null }; return }
+        "PROFILE" -> { B2bWarehouseProfileScreen(state) { expandedScreen = null }; return }
+        "STATS" -> { B2bWarehouseStatsScreen(state) { expandedScreen = null }; return }
+    }
     val order = selected
     if (order != null) {
         when (stage) {
@@ -79,6 +90,11 @@ fun B2bWarehouseScreen(state: B2bState) {
             return@Column
         }
         B2bMessage(message, isError = false)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = { expandedScreen = "INVOICES" }) { Text("الفواتير", color = Pal.Gold) }
+            TextButton(onClick = { expandedScreen = "PROFILE" }) { Text("الملف الشخصي", color = Pal.Gold) }
+            TextButton(onClick = { expandedScreen = "STATS" }) { Text("المؤشرات المتاحة", color = Pal.Gold) }
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             B2bStat("قيد التنفيذ", "${orders.count { it.status in listOf("PENDING", "CONFIRMED", "PREPARED", "INVOICED", "PROCESSING") }}")
             B2bStat("كل الطلبات", "${orders.size}", Pal.Success)
