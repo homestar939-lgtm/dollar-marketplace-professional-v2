@@ -135,11 +135,11 @@ class B2bApi(
             parameter("limit", limit)
         }.decode()
 
-    suspend fun createInvoice(orderId: String): B2bInvoiceEnvelope =
+    suspend fun createInvoice(orderId: String, lines: List<B2bInvoiceLineBody>? = null): B2bInvoiceEnvelope =
         client.post("$base/invoices") {
             b2bAuth()
             contentType(ContentType.Application.Json)
-            setBody(B2bInvoiceBody(orderId))
+            setBody(B2bInvoiceBody(orderId, lines))
         }.decode()
 
     suspend fun sendInvoice(id: String): B2bInvoiceEnvelope =
@@ -165,6 +165,9 @@ class B2bApi(
             parameter("limit", limit)
         }.decode()
 
+    suspend fun receipt(id: String): B2bReceiptEnvelope =
+        client.get("$base/receipts/${enc(id)}") { b2bAuth() }.decode()
+
     suspend fun createReceipt(body: B2bReceiptBody): B2bReceiptEnvelope =
         client.post("$base/receipts") {
             b2bAuth()
@@ -185,8 +188,12 @@ class B2bApi(
             setBody(B2bReasonBody(reason))
         }.decode()
 
-    suspend fun myCommission(): B2bCommissionResponse =
-        client.get("$base/receipts/commission/me") { b2bAuth() }.decode()
+    suspend fun myCommission(from: String? = null, to: String? = null): B2bCommissionResponse =
+        client.get("$base/receipts/commission/me") {
+            b2bAuth()
+            from?.takeIf { it.isNotBlank() }?.let { parameter("from", it) }
+            to?.takeIf { it.isNotBlank() }?.let { parameter("to", it) }
+        }.decode()
 
     /* -------------------------------- محاسبة -------------------------------- */
 

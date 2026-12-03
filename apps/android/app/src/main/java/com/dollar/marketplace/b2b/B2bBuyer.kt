@@ -45,6 +45,8 @@ fun B2bBuyerScreen(state: B2bState) {
     var loading by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf<String?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
+    var selectedProduct by remember { mutableStateOf<B2bProduct?>(null) }
+    var showCart by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(refresh) {
@@ -54,6 +56,31 @@ fun B2bBuyerScreen(state: B2bState) {
         runCatching { state.api.orders() }.onSuccess { orders = it.data }
         runCatching { state.api.myStatement() }.onSuccess { statement = it }
         loading = false
+    }
+
+    selectedProduct?.let { product ->
+        B2bBuyerProductDetailScreen(
+            product = product,
+            onBack = { selectedProduct = null },
+            onAddToCart = { quantity ->
+                state.addToCart(product, quantity)
+                selectedProduct = null
+                message = "أُضيف ${product.name} إلى السلة"
+            }
+        )
+        return
+    }
+    if (showCart) {
+        B2bBuyerCartScreen(
+            state = state,
+            onBack = { showCart = false },
+            onOrderCreated = { orderNumber ->
+                showCart = false
+                message = "تم إنشاء الطلب $orderNumber"
+                refresh += 1
+            }
+        )
+        return
     }
 
     Column(
@@ -80,6 +107,10 @@ fun B2bBuyerScreen(state: B2bState) {
         }
 
         B2bMessage(message, isError = true)
+
+        B2bPrimaryButton(text = "فتح السلة (${state.cart.size})", enabled = state.cart.isNotEmpty()) {
+            showCart = true
+        }
 
         B2bCard(title = "البحث في الكتالوج") {
             OutlinedTextField(
@@ -116,7 +147,7 @@ fun B2bBuyerScreen(state: B2bState) {
                     B2bFieldValue("أقل كمية", "${product.minimumOrderQuantity}")
                     product.countryOfOrigin?.let { B2bFieldValue("بلد المنشأ", it) }
                     Spacer(Modifier.height(8.dp))
-                    B2bGhostButton(text = "أضف إلى السلة") { state.addToCart(product) }
+                    B2bGhostButton(text = "تفاصيل المنتج") { selectedProduct = product }
                 }
             }
         }

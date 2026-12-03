@@ -112,7 +112,18 @@ data class B2bInvoice(
     val createdAt: String = "",
     val rejectionReason: String? = null,
     val buyerId: String = "",
-    val buyer: B2bUser? = null
+    val buyer: B2bUser? = null,
+    val items: List<B2bInvoiceItem> = emptyList()
+)
+
+@Serializable
+data class B2bInvoiceItem(
+    val id: String = "",
+    val orderItemId: String? = null,
+    val description: String = "",
+    val quantity: Int = 0,
+    val unitPrice: String = "0",
+    val lineTotal: String = "0"
 )
 
 @Serializable
@@ -130,7 +141,15 @@ data class B2bReceipt(
     val paymentMethod: String = "",
     val createdAt: String = "",
     val buyer: B2bUser? = null,
-    val collector: B2bUser? = null
+    val collector: B2bUser? = null,
+    val allocations: List<B2bReceiptAllocation> = emptyList()
+)
+
+@Serializable
+data class B2bReceiptAllocation(
+    val id: String = "",
+    val amount: String = "0",
+    val invoice: B2bInvoiceRef? = null
 )
 
 @Serializable
@@ -163,6 +182,7 @@ data class B2bStatementTotals(
 data class B2bOutstanding(
     val invoiceId: String = "",
     val invoiceNumber: String = "",
+    val currency: String = "USD",
     val total: String = "0",
     val allocated: String = "0",
     val remaining: String = "0"
@@ -194,7 +214,18 @@ data class B2bCommission(
     val collected: String = "0",
     val commission: String = "0",
     val receipts: Int = 0,
-    val effectiveRate: String = "0"
+    val effectiveRate: String = "0",
+    val lines: List<B2bCommissionLine> = emptyList()
+)
+
+@Serializable
+data class B2bCommissionLine(
+    val receiptId: String = "",
+    val receiptNumber: String = "",
+    val amount: String = "0",
+    val commissionRate: String = "0",
+    val commissionAmount: String = "0",
+    val approvedAt: String? = null
 )
 
 @Serializable
@@ -239,7 +270,10 @@ data class B2bPrepareBody(val items: List<B2bPrepareLineBody>, val note: String?
 data class B2bShipBody(val courierPhone: String, val courierName: String? = null, val courierChannel: String? = null)
 
 @Serializable
-data class B2bInvoiceBody(val orderId: String)
+data class B2bInvoiceLineBody(val orderItemId: String, val quantity: Int)
+
+@Serializable
+data class B2bInvoiceBody(val orderId: String, val lines: List<B2bInvoiceLineBody>? = null)
 
 @Serializable
 data class B2bReasonBody(val reason: String)
@@ -250,7 +284,8 @@ data class B2bReceiptBody(
     val amount: String,
     val currency: String = "USD",
     val paymentMethod: String = "CASH",
-    val notes: String? = null
+    val notes: String? = null,
+    val invoiceIds: List<String> = emptyList()
 )
 
 @Serializable

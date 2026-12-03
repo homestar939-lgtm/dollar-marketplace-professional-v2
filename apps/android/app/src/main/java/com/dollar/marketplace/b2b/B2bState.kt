@@ -175,13 +175,14 @@ class B2bState(context: Context) {
 
     /* --------------------------------- السلة --------------------------------- */
 
-    fun addToCart(product: B2bProduct) {
+    fun addToCart(product: B2bProduct, quantity: Int = product.minimumOrderQuantity.coerceAtLeast(1)) {
+        val safeQuantity = quantity.coerceAtLeast(product.minimumOrderQuantity.coerceAtLeast(1))
         val index = cart.indexOfFirst { it.product.id == product.id }
         if (index >= 0) {
             val line = cart[index]
-            cart[index] = line.copy(quantity = line.quantity + product.minimumOrderQuantity.coerceAtLeast(1))
+            cart[index] = line.copy(quantity = line.quantity + safeQuantity)
         } else {
-            cart.add(B2bCartLine(product, product.minimumOrderQuantity.coerceAtLeast(1)))
+            cart.add(B2bCartLine(product, safeQuantity))
         }
     }
 
