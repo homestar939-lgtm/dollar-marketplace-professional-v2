@@ -45,7 +45,11 @@ fun B2bBuyerScreen(state: B2bState) {
     var loading by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf<String?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
+    var selectedProduct by remember { mutableStateOf<B2bProduct?>(null) }
+    var showCart by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    var expandedScreen by remember { mutableStateOf<String?>(null) }
+    var trackedOrderId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(refresh) {
         loading = true
@@ -54,6 +58,41 @@ fun B2bBuyerScreen(state: B2bState) {
         runCatching { state.api.orders() }.onSuccess { orders = it.data }
         runCatching { state.api.myStatement() }.onSuccess { statement = it }
         loading = false
+    }
+
+    trackedOrderId?.let { orderId ->
+        B2bBuyerOrderTracking(state, orderId, onBack = { trackedOrderId = null })
+        return
+    }
+    when (expandedScreen) {
+        "CONFIRM" -> { B2bBuyerOrderConfirmation(state, onBack = { expandedScreen = null }) { order -> expandedScreen = null; trackedOrderId = order.id; refresh++ }; return }
+        "ARCHIVE" -> { B2bBuyerArchive(state, onBack = { expandedScreen = null }, onOpenOrder = { trackedOrderId = it }); return }
+        "PROFILE" -> { B2bBuyerProfile(state, onBack = { expandedScreen = null }); return }
+        "AGENCIES" -> { B2bBuyerAgencies(state, onBack = { expandedScreen = null }); return }
+    }
+    selectedProduct?.let { product ->
+        B2bBuyerProductDetailScreen(
+            product = product,
+            onBack = { selectedProduct = null },
+            onAddToCart = { quantity ->
+                state.addToCart(product, quantity)
+                selectedProduct = null
+                message = "أُضيف ${product.name} إلى السلة"
+            }
+        )
+        return
+    }
+    if (showCart) {
+        B2bBuyerCartScreen(
+            state = state,
+            onBack = { showCart = false },
+            onOrderCreated = { orderNumber ->
+                showCart = false
+                message = "تم إنشاء الطلب $orderNumber"
+                refresh += 1
+            }
+        )
+        return
     }
 
     Column(
@@ -80,6 +119,16 @@ fun B2bBuyerScreen(state: B2bState) {
         }
 
         B2bMessage(message, isError = true)
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = { expandedScreen = "ARCHIVE" }) { Text("الأرشيف والكشف", color = Pal.Gold) }
+            TextButton(onClick = { expandedScreen = "PROFILE" }) { Text("الملف الشخصي", color = Pal.Gold) }
+            TextButton(onClick = { expandedScreen = "AGENCIES" }) { Text("الوكالات", color = Pal.Gold) }
+            TextButton(onClick = { expandedScreen = "CONFIRM" }, enabled = state.cart.isNotEmpty()) { Text("تأكيد الطلب", color = Pal.Gold) }
+        }
+        B2bPrimaryButton(text = "فتح السلة (${state.cart.size})", enabled = state.cart.isNotEmpty()) {
+            showCart = true
+        }
 
         B2bCard(title = "البحث في الكتالوج") {
             OutlinedTextField(
@@ -116,7 +165,7 @@ fun B2bBuyerScreen(state: B2bState) {
                     B2bFieldValue("أقل كمية", "${product.minimumOrderQuantity}")
                     product.countryOfOrigin?.let { B2bFieldValue("بلد المنشأ", it) }
                     Spacer(Modifier.height(8.dp))
-                    B2bGhostButton(text = "أضف إلى السلة") { state.addToCart(product) }
+                    B2bGhostButton(text = "تفاصيل المنتج") { selectedProduct = product }
                 }
             }
         }
@@ -183,6 +232,7 @@ fun B2bBuyerScreen(state: B2bState) {
                             color = Pal.Muted,
                             fontSize = 11.sp
                         )
+                        TextButton(onClick = { trackedOrderId = order.id }) { Text("تتبع الطلب", color = Pal.Gold) }
                         order.shippedAt?.let {
                             Text("شُحن إلى: ${order.courierPhone ?: "—"}", color = Pal.Info, fontSize = 11.sp)
                         }
