@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,11 +47,31 @@ fun B2bCollectorCreateReceiptScreen(
     var pendingReceiptId by remember { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var outstandingError by remember { mutableStateOf<String?>(null) }
+    var buyerStatement by remember(selectedBuyer?.id) { mutableStateOf<B2bStatement?>(null) }
+    var statementLoading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val buyer = selectedBuyer
     val decimalAmount = amount.toBigDecimalOrNull()
-    val due = buyer?.outstanding?.toBigDecimalOrNull()
-    val validAmount = decimalAmount != null && decimalAmount.signum() > 0 && due != null && due.signum() > 0 && decimalAmount <= due
+    val payableInvoices = buyerStatement?.outstanding.orEmpty().filter { it.currency == currency && (it.remaining.toBigDecimalOrNull()?.signum() ?: 0) > 0 }
+    val availableCurrencies = buyerStatement?.outstanding.orEmpty().filter { (it.remaining.toBigDecimalOrNull()?.signum() ?: 0) > 0 }.map { it.currency }.distinct()
+    val due = payableInvoices.mapNotNull { it.remaining.toBigDecimalOrNull() }.fold(java.math.BigDecimal.ZERO) { total, value -> total.add(value) }
+    val validAmount = decimalAmount != null && decimalAmount.signum() > 0 && due.signum() > 0 && decimalAmount <= due
+
+    LaunchedEffect(availableCurrencies) {
+        if (availableCurrencies.isNotEmpty() && currency !in availableCurrencies) currency = availableCurrencies.first()
+    }
+
+    LaunchedEffect(buyer?.id) {
+        buyerStatement = null
+        outstandingError = null
+        val buyerId = buyer?.id ?: return@LaunchedEffect
+        statementLoading = true
+        runCatching { state.api.statement(buyerId) }
+            .onSuccess { buyerStatement = it }
+            .onFailure { outstandingError = it.message ?: "تعذر تحميل الفواتير المفتوحة" }
+        statementLoading = false
+    }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -63,7 +84,7 @@ fun B2bCollectorCreateReceiptScreen(
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(row.name, color = Pal.Text, fontWeight = FontWeight.SemiBold)
-                        Text("المتبقي: ${row.outstanding}", color = Pal.Muted, fontSize = 11.sp)
+                    Text("إجمالي الرصيد المفتوح: ${row.outstanding}", color = Pal.Muted, fontSize = 11.sp)
                     }
                     TextButton(onClick = { selectedBuyer = row; error = null }) {
                         Text(if (buyer?.id == row.id) "محدد ✓" else "اختيار", color = if (buyer?.id == row.id) Pal.Success else Pal.Gold)
@@ -75,7 +96,19 @@ fun B2bCollectorCreateReceiptScreen(
         buyer?.let { selected ->
             B2bCard(title = "بيانات السند") {
                 B2bFieldValue("المشتري", selected.name)
-                B2bFieldValue("الرصيد المستحق", selected.outstanding, emphasis = true)
+                if (statementLoading) Text("جارٍ تحميل الفواتير المفتوحة…", color = Pal.Muted)
+                outstandingError?.let { Text(it, color = Pal.Danger, fontSize = 12.sp) }
+                B2bFieldValue("المستحق بعملة $currency", due.stripTrailingZeros().toPlainString(), emphasis = true)
+                if (availableCurrencies.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        availableCurrencies.forEach { code ->
+                            FilterChip(selected = currency == code, onClick = { currency = code }, label = { Text(code) })
+                        }
+                    }
+                }
+                if (!statementLoading && outstandingError == null && payableInvoices.isEmpty()) {
+                    Text("لا توجد فواتير مفتوحة بهذه العملة.", color = Pal.Muted, fontSize = 12.sp)
+                }
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { value ->
@@ -88,11 +121,6 @@ fun B2bCollectorCreateReceiptScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("USD", "IQD").forEach { code ->
-                        FilterChip(selected = currency == code, onClick = { currency = code }, label = { Text(code) })
-                    }
-                }
                 Text("وسيلة الدفع", color = Pal.GoldSoft, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("CASH" to "نقداً", "BANK_TRANSFER" to "تحويل").forEach { (code, label) ->
@@ -112,7 +140,7 @@ fun B2bCollectorCreateReceiptScreen(
                     scope.launch {
                         runCatching {
                             val id = pendingReceiptId ?: state.api.createReceipt(
-                                B2bReceiptBody(selected.id, amount.trim(), currency, method, note.trim().ifBlank { null })
+                                B2bReceiptBody(selected.id, amount.trim(), currency, method, note.trim().ifBlank { null }, payableInvoices.map { it.invoiceId })
                             ).receipt.also { pendingReceiptId = it.id }.id
                             state.api.sendReceipt(id).receipt
                         }.onSuccess(onReceiptSent)
@@ -120,7 +148,7 @@ fun B2bCollectorCreateReceiptScreen(
                         sending = false
                     }
                 }
-                if (!validAmount && amount.isNotBlank()) Text("أدخل مبلغاً موجباً لا يتجاوز الرصيد المستحق.", color = Pal.Danger, fontSize = 11.sp)
+                if (!validAmount && amount.isNotBlank()) Text("أدخل مبلغاً موجباً لا يتجاوز المستحق بعملة $currency.", color = Pal.Danger, fontSize = 11.sp)
             }
         }
     }

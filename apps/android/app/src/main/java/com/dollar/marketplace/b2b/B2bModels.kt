@@ -182,6 +182,7 @@ data class B2bStatementTotals(
 data class B2bOutstanding(
     val invoiceId: String = "",
     val invoiceNumber: String = "",
+    val currency: String = "USD",
     val total: String = "0",
     val allocated: String = "0",
     val remaining: String = "0"
@@ -283,7 +284,8 @@ data class B2bReceiptBody(
     val amount: String,
     val currency: String = "USD",
     val paymentMethod: String = "CASH",
-    val notes: String? = null
+    val notes: String? = null,
+    val invoiceIds: List<String> = emptyList()
 )
 
 @Serializable
