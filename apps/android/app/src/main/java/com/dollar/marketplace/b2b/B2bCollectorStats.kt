@@ -42,8 +42,8 @@ fun B2bCollectorStatsScreen(state: B2bState, onBack: () -> Unit) {
         else -> today.withDayOfMonth(1) to today.plusDays(1)
     }
     val formatter = DateTimeFormatter.ISO_INSTANT
-    val from = start.atStartOfDay().toInstant(ZoneOffset.UTC).format(formatter)
-    val to = endExclusive.atStartOfDay().minusNanos(1).toInstant(ZoneOffset.UTC).format(formatter)
+    val from = formatter.format(start.atStartOfDay().toInstant(ZoneOffset.UTC))
+    val to = formatter.format(endExclusive.atStartOfDay().minusNanos(1).toInstant(ZoneOffset.UTC))
 
     LaunchedEffect(period) {
         loading = true
