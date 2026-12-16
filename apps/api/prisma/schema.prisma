@@ -284,6 +284,8 @@ model Product {
 
   storeId      String?
   store        Store?             @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  categoryId   String?
+  category     Category?          @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   images       ProductImage[]
   ads          Ad[]
   orderItems   OrderItem[]
@@ -301,6 +303,7 @@ model Product {
 
   @@unique([agencyId, sku])
   @@index([status, agencyId])
+  @@index([categoryId])
   @@index([name])
   @@index([sku])
 }
@@ -322,6 +325,8 @@ model Order {
   id             String      @id @default(cuid())
   orderNumber    String      @unique
   buyerId        String
+  // Client idempotency key, scoped to the buyer, for safe checkout retries.
+  checkoutKey    String?
   buyer          User        @relation("BuyerOrders", fields: [buyerId], references: [id], onDelete: Restrict)
   status         OrderStatus @default(PENDING)
   currency       String      @default("USD")
@@ -357,6 +362,7 @@ model Order {
   shippingAddress Json?
 
   @@index([buyerId, status])
+  @@unique([buyerId, checkoutKey])
   @@index([status, createdAt])
 }
 
@@ -646,6 +652,7 @@ model Category {
   parent     Category?           @relation("CategoryTree", fields: [parentId], references: [id])
   children   Category[]          @relation("CategoryTree")
   attributes CategoryAttribute[]
+  products   Product[]
   ads        Ad[]
 }
 
@@ -731,13 +738,12 @@ model Inventory {
 
 model Cart {
   id        String     @id @default(cuid())
-  userId    String
+  userId    String     @unique
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   items     CartItem[]
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
-  @@index([userId])
 }
 
 model CartItem {

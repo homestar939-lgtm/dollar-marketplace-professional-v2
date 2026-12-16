@@ -1,6 +1,6 @@
 import { prisma } from '../../lib/prisma.js'
 import { money, str } from '../../lib/money.js'
-import { conflict, notFound, unprocessable } from '../../lib/errors.js'
+import { conflict, forbidden, notFound, unprocessable } from '../../lib/errors.js'
 import { recordAudit } from '../../utils/audit.js'
 import { assertCurrency } from '../../utils/currency.js'
 
@@ -84,17 +84,26 @@ export async function getProduct({ productId, viewer }) {
 }
 
 export async function createProduct({ data, actor, req }) {
-  const agency = await prisma.agency.findUnique({ where: { id: data.agencyId } })
+  const isSeller = actor.role === 'SELLER'
+  const agencyId = isSeller ? actor.agencyId : data.agencyId
+  if (!agencyId) throw unprocessable('Seller account must be assigned to an agency before creating products')
+  if (isSeller && data.agencyId && data.agencyId !== actor.agencyId) throw forbidden('A seller cannot create products under another agency')
+  const agency = await prisma.agency.findUnique({ where: { id: agencyId } })
   if (!agency) throw unprocessable('Agency does not exist')
+  if (isSeller && agency.status !== 'ACTIVE') throw unprocessable('Seller agency is not active')
+  const sellerStore = isSeller ? await prisma.store.findUnique({ where: { ownerId: actor.id } }) : null
+  if (isSeller && !sellerStore) throw unprocessable('Create your seller store before adding products')
   assertCurrency(data.currency || 'USD')
 
-  const duplicate = await prisma.product.findFirst({ where: { agencyId: data.agencyId, sku: data.sku } })
+  const duplicate = await prisma.product.findFirst({ where: { agencyId, sku: data.sku } })
   if (duplicate) throw conflict(`SKU ${data.sku} already exists for this agency`)
 
   const { images = [], ...rest } = data
   const product = await prisma.product.create({
     data: {
       ...rest,
+      agencyId,
+      ...(isSeller ? { storeId: sellerStore.id, status: 'PENDING_REVIEW' } : {}),
       price: money(data.price),
       specs: data.specs ?? undefined,
       expiryDate: data.expiryDate ? new Date(data.expiryDate) : null,
@@ -108,8 +117,9 @@ export async function createProduct({ data, actor, req }) {
 }
 
 export async function updateProduct({ productId, data, actor, req }) {
-  const product = await prisma.product.findUnique({ where: { id: productId } })
+  const product = await prisma.product.findUnique({ where: { id: productId }, include: { store: true } })
   if (!product) throw notFound('Product not found')
+  if (actor.role === 'SELLER' && product.store?.ownerId !== actor.id) throw forbidden('A seller can only modify products in their own store')
   if (data.currency) assertCurrency(data.currency)
 
   const { images, ...rest } = data
@@ -121,6 +131,7 @@ export async function updateProduct({ productId, data, actor, req }) {
       where: { id: productId },
       data: {
         ...rest,
+        ...(actor.role === 'SELLER' ? { status: 'PENDING_REVIEW' } : {}),
         ...(data.price != null ? { price: money(data.price) } : {}),
         ...(data.expiryDate !== undefined ? { expiryDate: data.expiryDate ? new Date(data.expiryDate) : null } : {}),
         ...(images ? { images: { create: images.map((url, index) => ({ url, sortOrder: index })) } } : {})

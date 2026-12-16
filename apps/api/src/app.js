@@ -18,6 +18,7 @@ import { notificationsRouter } from './modules/notifications/notifications.route
 import { deliveryRouter } from './modules-v3/delivery/delivery.routes.js'
 import { auditV3Router } from './modules-v3/audit-v3/audit-v3.routes.js'
 import { realtimeRouter } from './modules-v3/realtime/realtime.routes.js'
+import { marketplacePublicRouter, marketplaceBuyerRouter, marketplaceSellerRouter, marketplaceAdminRouter } from './modules/marketplace/marketplace.routes.js'
 
 export function createApp() {
   const app = express()
@@ -47,6 +48,12 @@ export function createApp() {
   app.use('/api/reports', reportsRouter)
   app.use('/api/settings', settingsRouter)
   app.use('/api/notifications', notificationsRouter)
+
+  // Marketplace endpoints use the current session and RBAC middleware.
+  app.use('/api/marketplace', marketplacePublicRouter)
+  app.use('/api/marketplace', marketplaceBuyerRouter)
+  app.use('/api/seller', marketplaceSellerRouter)
+  app.use('/api/admin/marketplace', marketplaceAdminRouter)
 
   // ✅ V3: مسارات جديدة تُضاف بعد المسارات القائمة
   app.use('/api/v3', deliveryRouter)
