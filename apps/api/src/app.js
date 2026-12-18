@@ -66,4 +66,3 @@ export function createApp() {
   return app
 }
 
-app.use('/api/ops', opsRouter);
