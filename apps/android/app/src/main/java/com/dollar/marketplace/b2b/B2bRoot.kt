@@ -55,6 +55,7 @@ fun B2bRoot() {
             when {
                 state.serverSettingsOpen -> ServerSettingsScreen(state)
                 state.bootstrapping -> B2bSplash()
+                state.offlineWarning != null && state.token != null -> B2bOfflineScreen(state)
                 user == null -> UserLoginScreen(state)
                 else -> B2bShell(state)
             }

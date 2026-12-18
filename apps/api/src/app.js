@@ -19,6 +19,7 @@ import { deliveryRouter } from './modules-v3/delivery/delivery.routes.js'
 import { auditV3Router } from './modules-v3/audit-v3/audit-v3.routes.js'
 import { realtimeRouter } from './modules-v3/realtime/realtime.routes.js'
 import { marketplacePublicRouter, marketplaceBuyerRouter, marketplaceSellerRouter, marketplaceAdminRouter } from './modules/marketplace/marketplace.routes.js'
+import opsRouter from './modules-ops/ops.routes.js';
 
 export function createApp() {
   const app = express()
@@ -64,3 +65,5 @@ export function createApp() {
   app.use(errorHandler)
   return app
 }
+
+app.use('/api/ops', opsRouter);
