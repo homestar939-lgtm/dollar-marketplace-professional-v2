@@ -19,7 +19,7 @@ import { deliveryRouter } from './modules-v3/delivery/delivery.routes.js'
 import { auditV3Router } from './modules-v3/audit-v3/audit-v3.routes.js'
 import { realtimeRouter } from './modules-v3/realtime/realtime.routes.js'
 import { marketplacePublicRouter, marketplaceBuyerRouter, marketplaceSellerRouter, marketplaceAdminRouter } from './modules/marketplace/marketplace.routes.js'
-import opsRouter from './modules-ops/ops.routes.js';
+import opsRouter from './modules-ops/ops.routes.js'
 
 export function createApp() {
   const app = express()
@@ -61,8 +61,10 @@ export function createApp() {
   app.use('/api/v3', auditV3Router)
   app.use('/api/v3', realtimeRouter)
 
+  // ✅ Ops: وحدات تشغيلية ذاتية الترحيل (تدقيق، موافقات، صلاحيات، مخزون)
+  app.use('/api/ops', opsRouter)
+
   app.use(notFoundHandler)
   app.use(errorHandler)
   return app
 }
-
