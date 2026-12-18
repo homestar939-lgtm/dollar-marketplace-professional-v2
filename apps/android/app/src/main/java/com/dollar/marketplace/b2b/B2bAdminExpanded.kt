@@ -60,10 +60,10 @@ private fun AdminGap(title: String, missing: String) {
 }
 
 @Composable
-fun B2bAdminAuditLog(state: B2bState) = AdminGap("سجل التدقيق", "لا توجد نقطة نهاية لسجل التدقيق أو أحداثه.")
+fun B2bAdminAuditLog(state: B2bState) = B2bOpsGap(state, "سجل التدقيق", "لا توجد نقطة نهاية لسجل التدقيق أو أحداثه.")
 
 @Composable
-fun B2bAdminNotifications(state: B2bState) = AdminGap("الإشعارات", "لا توجد نقطة نهاية لجلب الإشعارات أو تعليمها كمقروءة.")
+fun B2bAdminNotifications(state: B2bState) = B2bOpsGap(state, "الإشعارات", "لا توجد نقطة نهاية لجلب الإشعارات أو تعليمها كمقروءة.")
 
 @Composable
 fun B2bAdminReports(state: B2bState) {
@@ -172,13 +172,13 @@ fun B2bAdminProductEditor(state: B2bState, productId: String, onSaved: () -> Uni
 }
 
 @Composable
-fun B2bAdminStockMovements(state: B2bState) = AdminGap("حركات المخزون", "لا توجد واجهة API أو نماذج لحركات المخزون.")
+fun B2bAdminStockMovements(state: B2bState) = B2bOpsGap(state, "حركات المخزون", "لا توجد واجهة API أو نماذج لحركات المخزون.")
 
 @Composable
-fun B2bAdminStockAlerts(state: B2bState) = AdminGap("تنبيهات المخزون", "لا توجد واجهة API أو نموذج لحدود المخزون والتنبيهات.")
+fun B2bAdminStockAlerts(state: B2bState) = B2bOpsGap(state, "تنبيهات المخزون", "لا توجد واجهة API أو نموذج لحدود المخزون والتنبيهات.")
 
 @Composable
-fun B2bAdminPermissions(state: B2bState) = AdminGap("المستخدمون والصلاحيات", "المتاح حالياً قراءة قائمة المستخدمين وإنشاء حساب بدور معروف؛ لا توجد واجهة لتعديل الصلاحيات أو مصفوفة الأذونات.")
+fun B2bAdminPermissions(state: B2bState) = B2bOpsGap(state, "المستخدمون والصلاحيات", "المتاح حالياً قراءة قائمة المستخدمين وإنشاء حساب بدور معروف؛ لا توجد واجهة لتعديل الصلاحيات أو مصفوفة الأذونات.")
 
 @Composable
 fun B2bAdminAgencySettings(state: B2bState) {
@@ -188,16 +188,16 @@ fun B2bAdminAgencySettings(state: B2bState) {
 }
 
 @Composable
-fun B2bAdminReceiptSettings(state: B2bState) = AdminGap("إعدادات السند", "لا توجد نقطة نهاية لإعدادات قوالب السند أو ترقيمه.")
+fun B2bAdminReceiptSettings(state: B2bState) = B2bOpsGap(state, "إعدادات السند", "لا توجد نقطة نهاية لإعدادات قوالب السند أو ترقيمه.")
 
 @Composable
-fun B2bAdminFinancialPolicies(state: B2bState) = AdminGap("السياسات المالية", "لا توجد واجهة API لقراءة السياسات المالية أو تعديلها.")
+fun B2bAdminFinancialPolicies(state: B2bState) = B2bOpsGap(state, "السياسات المالية", "لا توجد واجهة API لقراءة السياسات المالية أو تعديلها.")
 
 @Composable
-fun B2bAdminApprovals(state: B2bState) = AdminGap("مركز الموافقات", "توجد إجراءات اعتماد/رفض لفاتورة أو سند معروف المعرّف، لكن لا توجد نقطة نهاية لقائمة الموافقات المعلقة. استخدم العارض المرتبط بسجل معروف.")
+fun B2bAdminApprovals(state: B2bState) = B2bOpsGap(state, "مركز الموافقات", "توجد إجراءات اعتماد/رفض لفاتورة أو سند معروف المعرّف، لكن لا توجد نقطة نهاية لقائمة الموافقات المعلقة. استخدم العارض المرتبط بسجل معروف.")
 
 @Composable
-fun B2bAdminArchive(state: B2bState) = AdminGap("الأرشيف والنسخ", "لا توجد واجهة API للبحث الأرشيفي أو النسخ الاحتياطي والاستعادة.")
+fun B2bAdminArchive(state: B2bState) = B2bOpsGap(state, "الأرشيف والنسخ", "لا توجد واجهة API للبحث الأرشيفي أو النسخ الاحتياطي والاستعادة.")
 
 @Composable
 fun B2bAdminUsers(state: B2bState) {
@@ -207,10 +207,10 @@ fun B2bAdminUsers(state: B2bState) {
 }
 
 @Composable
-fun B2bAdminSystemSync(state: B2bState) = AdminGap("النظام والمزامنة", "المتاح تحديث حي عام عبر B2bState.realtime؛ لا توجد API لإدارة المزامنة أو عرض سجلها التشغيلي.")
+fun B2bAdminSystemSync(state: B2bState) = B2bOpsGap(state, "النظام والمزامنة", "المتاح تحديث حي عام عبر B2bState.realtime؛ لا توجد API لإدارة المزامنة أو عرض سجلها التشغيلي.")
 
 @Composable
-fun B2bAdminCategories(state: B2bState) = AdminGap("التصنيفات والوحدات", "لا توجد نقطة نهاية أو نماذج للتصنيفات والوحدات؛ لا يمكن تحريرها عبر المنتجات المتاحة.")
+fun B2bAdminCategories(state: B2bState) = B2bOpsGap(state, "التصنيفات والوحدات", "لا توجد نقطة نهاية أو نماذج للتصنيفات والوحدات؛ لا يمكن تحريرها عبر المنتجات المتاحة.")
 
 @Composable
 fun B2bAdminOrderDetail(state: B2bState, orderId: String, onBack: () -> Unit = {}) {
@@ -226,7 +226,7 @@ fun B2bAdminOrderDetail(state: B2bState, orderId: String, onBack: () -> Unit = {
 }
 
 @Composable
-fun B2bAdminInvoiceActions(state: B2bState, invoiceId: String, onChanged: () -> Unit = {}) = AdminGap("إجراءات الفاتورة", "يمكن تنفيذ sendInvoice/approveInvoice/rejectInvoice عبر B2bApi عند ربط الإجراء؛ لا تعرض الشاشة عناصر تحكم قبل تحديد تدفق اعتماد فعلي.")
+fun B2bAdminInvoiceActions(state: B2bState, invoiceId: String, onChanged: () -> Unit = {}) = B2bOpsGap(state, "إجراءات الفاتورة", "يمكن تنفيذ sendInvoice/approveInvoice/rejectInvoice عبر B2bApi عند ربط الإجراء؛ لا تعرض الشاشة عناصر تحكم قبل تحديد تدفق اعتماد فعلي.")
 
 @Composable
-fun B2bAdminReceiptActions(state: B2bState, receiptId: String, onChanged: () -> Unit = {}) = AdminGap("إجراءات السند", "يمكن تنفيذ sendReceipt/approveReceipt/rejectReceipt عبر B2bApi عند ربط الإجراء؛ لا توجد قائمة موافقات أو سياسة تحدد الحالات المسموحة.")
+fun B2bAdminReceiptActions(state: B2bState, receiptId: String, onChanged: () -> Unit = {}) = B2bOpsGap(state, "إجراءات السند", "يمكن تنفيذ sendReceipt/approveReceipt/rejectReceipt عبر B2bApi عند ربط الإجراء؛ لا توجد قائمة موافقات أو سياسة تحدد الحالات المسموحة.")

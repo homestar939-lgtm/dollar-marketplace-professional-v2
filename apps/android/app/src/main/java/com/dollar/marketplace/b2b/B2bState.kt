@@ -51,7 +51,7 @@ class B2bState(context: Context) {
 
     var serverUrl by mutableStateOf(prefs.getString(KEY_SERVER_URL, BuildConfig.API_BASE_URL).orEmpty())
         private set
-    var serverSettingsOpen by mutableStateOf(false)
+    var serverSettingsOpen by mutableStateOf(serverUrl.isBlank())
         private set
 
     val api = B2bApi(tokenProvider = { token }, apiBaseUrlProvider = { serverUrl })
@@ -123,10 +123,16 @@ class B2bState(context: Context) {
             }
             try {
                 user = api.me().user
-            } catch (_: Exception) {
-                prefs.edit().remove(KEY_TOKEN).apply()
-                token = null
-                user = null
+                offlineWarning = null
+            } catch (e: Exception) {
+                if (isAuthFailure(e)) {
+                    prefs.edit().remove(KEY_TOKEN).apply()
+                    token = null
+                    user = null
+                    offlineWarning = null
+                } else {
+                    offlineWarning = arabicNetError(e)
+                }
             } finally {
                 bootstrapping = false
             }
@@ -148,7 +154,7 @@ class B2bState(context: Context) {
                 val result = api.login(username.trim(), password)
                 persist(result.accessToken, result.user)
             } catch (e: Exception) {
-                error = e.message ?: "تعذّر تسجيل الدخول"
+                error = arabicNetError(e)
             } finally {
                 busy = false
             }
@@ -197,6 +203,29 @@ class B2bState(context: Context) {
 
     fun reportError(message: String) {
         error = message
+    }
+
+    var probing by mutableStateOf(false)
+        private set
+    var probe by mutableStateOf<B2bProbeResult?>(null)
+        private set
+    var offlineWarning by mutableStateOf<String?>(null)
+        private set
+
+    fun testConnection(candidate: String) {
+        scope.launch {
+            probing = true; probe = null
+            probe = B2bConnectionProbe.test(candidate)
+            probing = false
+        }
+    }
+
+    fun clearProbe() { probe = null }
+
+    fun retryBootstrap() {
+        offlineWarning = null
+        bootstrapping = true
+        bootstrap()
     }
 
     private companion object {
