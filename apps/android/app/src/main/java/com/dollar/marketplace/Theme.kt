@@ -19,17 +19,18 @@ import androidx.compose.ui.unit.sp
  * أسود ملكي + ذهب، مع طبقات تدرّج تُستخدم في الأزرار العائمة والقوائم المنسدلة.
  */
 object Pal {
-    val Black = Color(0xFF09090B)
-    val Onyx = Color(0xFF0D0D10)
-    val Surface = Color(0xFF141416)
-    val SurfaceAlt = Color(0xFF1C1C21)
-    val SurfaceHigh = Color(0xFF24242A)
-    val Stroke = Color(0xFF2B2B32)
-    val Gold = Color(0xFFD4AF37)
-    val GoldSoft = Color(0xFFEFD98B)
-    val GoldDeep = Color(0xFF9C7B22)
-    val Text = Color(0xFFF7F3E8)
-    val Muted = Color(0xFFA9A39A)
+    // Midnight Ink + Champagne Brass: a calmer, premium enterprise identity.
+    val Black = Color(0xFF111C2B)
+    val Onyx = Color(0xFF0B1420)
+    val Surface = Color(0xFF172436)
+    val SurfaceAlt = Color(0xFF1D2D42)
+    val SurfaceHigh = Color(0xFF26384F)
+    val Stroke = Color(0xFF35465B)
+    val Gold = Color(0xFFD7B77A)
+    val GoldSoft = Color(0xFFF0DDB8)
+    val GoldDeep = Color(0xFF9A7947)
+    val Text = Color(0xFFF5F3EE)
+    val Muted = Color(0xFFAAB4C2)
     val Danger = Color(0xFFE4645C)
     val Success = Color(0xFF43C08A)
     val Info = Color(0xFF64A0DA)
@@ -37,7 +38,7 @@ object Pal {
     val goldBrush: Brush get() = Brush.linearGradient(listOf(GoldDeep, Gold, GoldSoft))
     val goldFade: Brush get() = Brush.verticalGradient(listOf(Gold.copy(alpha = 0.22f), Color.Transparent))
     val heroBrush: Brush get() = Brush.linearGradient(
-        listOf(Color(0xFF231A08), Color(0xFF14141A), Color(0xFF0A0A0C))
+        listOf(Color(0xFF26364A), Color(0xFF172436), Color(0xFF0B1420))
     )
     val cardBrush: Brush get() = Brush.verticalGradient(listOf(SurfaceAlt, Surface))
     val dangerBrush: Brush get() = Brush.linearGradient(listOf(Color(0xFF7C2A25), Danger))
