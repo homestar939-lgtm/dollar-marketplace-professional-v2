@@ -2,22 +2,24 @@ name: android-build
 
 on:
   push:
+    branches: [ main ]
     paths:
       - 'apps/android/**'
       - '.github/workflows/android-build.yml'
   pull_request:
     paths:
       - 'apps/android/**'
+      - '.github/workflows/android-build.yml'
   workflow_dispatch:
 
 concurrency:
   group: android-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-debug:
     name: assembleDebug
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     defaults:
       run:
@@ -57,14 +59,23 @@ jobs:
           path: apps/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Upload debug build reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-build-reports
+          path: |
+            apps/android/app/build/reports/**
+            apps/android/build/reports/**
+          retention-days: 7
 
   build-release:
     name: assembleRelease (LAN)
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/lan-username-auth'
-    runs-on: ubuntu-latest
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
-      LAN_API_BASE_URL: ${{ vars.LAN_API_BASE_URL || 'http://192.168.1.50:4000/api' }}
+      LAN_API_BASE_URL: ${{ vars.LAN_API_BASE_URL || 'http://192.168.0.203:4000/api' }}
     defaults:
       run:
         working-directory: apps/android
