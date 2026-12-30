@@ -11,57 +11,56 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * سمات V3: نسخة داكنة (الافتراضية) ونسخة فاتحة.
- * حزمة v3 مستقلة تماماً عن `com.dollar.marketplace.Pal` في الإصدار القديم.
+ * سمات V3: متناغمة مع هوية Midnight Ink + Champagne Brass في الوضعين الداكن والفاتح.
  */
 private val V3DarkColors = darkColorScheme(
     primary = RoyalGold,
     onPrimary = RoyalBlack,
-    primaryContainer = RoyalGoldLight,
-    onPrimaryContainer = RoyalBlack,
+    primaryContainer = Color(0xFF3A2E17),
+    onPrimaryContainer = RoyalGoldLight,
     secondary = RoyalGoldLight,
     onSecondary = RoyalBlack,
-    secondaryContainer = RoyalBlackLight,
+    secondaryContainer = Color(0xFF263B56),
     onSecondaryContainer = TextPrimary,
     background = RoyalBlack,
     onBackground = TextPrimary,
     surface = RoyalBlackLight,
     onSurface = TextPrimary,
-    surfaceVariant = RoyalBlackLight,
+    surfaceVariant = Color(0xFF1E3047),
     onSurfaceVariant = TextSecondary,
-    outline = Color(0xFF3A3A41),
-    outlineVariant = Color(0xFF26262C),
+    outline = Color(0xFF31445C),
+    outlineVariant = Color(0xFF24354B),
     error = ErrorRed,
-    onError = TextPrimary
+    onError = Color(0xFF350B09)
 )
 
 private val V3LightColors = lightColorScheme(
-    primary = RoyalGold,
-    onPrimary = RoyalBlack,
-    primaryContainer = RoyalGoldLight,
-    onPrimaryContainer = RoyalBlack,
-    secondary = RoyalGoldLight,
-    onSecondary = RoyalBlack,
-    background = Color(0xFFFDFBF5),
-    onBackground = RoyalBlack,
-    surface = Color(0xFFFFFFFF),
-    onSurface = RoyalBlack,
-    surfaceVariant = Color(0xFFF1EDE2),
-    onSurfaceVariant = Color(0xFF5A554D),
-    outline = Color(0xFFCFC7B6),
-    error = ErrorRed,
-    onError = TextPrimary
+    primary = Color(0xFF87652B),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFF2E5CA),
+    onPrimaryContainer = Color(0xFF2B1D05),
+    secondary = Color(0xFF283A52),
+    onSecondary = Color.White,
+    background = Color(0xFFF6F4EF),
+    onBackground = Color(0xFF101A28),
+    surface = Color.White,
+    onSurface = Color(0xFF101A28),
+    surfaceVariant = Color(0xFFEEEAE0),
+    onSurfaceVariant = Color(0xFF526072),
+    outline = Color(0xFFC8BFA9),
+    outlineVariant = Color(0xFFE0D9CA),
+    error = Color(0xFFC23B35),
+    onError = Color.White
 )
 
 private val V3Shapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(26.dp)
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
-/** الخطوط الافتراضية من material3 — لا نحتاج أي خط مخصّص. */
 private val V3Typography = Typography()
 
 @Composable

@@ -1,3 +1,9 @@
 <resources>
-<style name="Theme.Dollar" parent="android:style/Theme.Material.Light.NoActionBar"><item name="android:fontFamily">sans</item><item name="android:windowLightStatusBar">false</item><item name="android:statusBarColor">#0A0A0B</item><item name="android:navigationBarColor">#0A0A0B</item></style>
+<style name="Theme.Dollar" parent="android:style/Theme.Material.NoActionBar">
+    <item name="android:fontFamily">sans</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:statusBarColor">#0B1420</item>
+    <item name="android:navigationBarColor">#0B1420</item>
+    <item name="android:windowBackground">#0B1420</item>
+</style>
 </resources>
