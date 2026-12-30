@@ -32,6 +32,15 @@ class B2bState(context: Context) {
     var onboardingSeen by mutableStateOf(prefs.getBoolean(KEY_ONBOARDING, false))
         private set
 
+    var darkTheme by mutableStateOf(prefs.getBoolean(KEY_DARK_THEME, true))
+        private set
+
+    fun toggleTheme() {
+        val next = !darkTheme
+        darkTheme = next
+        prefs.edit().putBoolean(KEY_DARK_THEME, next).apply()
+    }
+
     var token by mutableStateOf(prefs.getString(KEY_TOKEN, null))
         private set
 
@@ -230,6 +239,7 @@ class B2bState(context: Context) {
 
     private companion object {
         const val KEY_ONBOARDING = "onboarding_seen_v1"
+        const val KEY_DARK_THEME = "dark_theme_enabled_v1"
         const val KEY_TOKEN = "session_token"
         const val KEY_SERVER_URL = "lan_server_url"
     }

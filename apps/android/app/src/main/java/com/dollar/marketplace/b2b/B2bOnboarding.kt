@@ -58,7 +58,7 @@ private val SLIDES = listOf(
     ),
     OnboardingSlide(
         badge = "٢",
-        title = "افتِراس مالي مُحكم",
+        title = "رقابة مالية مُحكمة",
         description = "كل طلب يتحوّل إلى فاتورة معتمدة، وكل دفعة إلى سند قبض يُرحَّل في دفتر لا يقبل التعديل بعد الاعتماد.",
         points = listOf(
             "فاتورة لكل طلب مع لقطة سعر ثابتة",
@@ -91,11 +91,7 @@ fun B2bOnboarding(onDone: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF1A1408), Pal.Black, Pal.Black)
-                )
-            )
+            .background(Pal.heroBrush)
     ) {
         Column(
             Modifier

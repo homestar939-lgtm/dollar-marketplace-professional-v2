@@ -1,63 +1,111 @@
 package com.dollar.marketplace.b2b
 
+import android.app.Activity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.dollar.marketplace.DollarTheme
-import com.dollar.marketplace.Pal
+import com.dollar.marketplace.DollarTokens
 
 /**
  * نقطة إقلاع تطبيق B2B:
- *   إعداد عنوان الخادم (عند الحاجة) ← دخول حقيقي ← لوحة الدور.
- * الاتجاه RTL مثبّت على مستوى الجذر، واللوحة تُختار من دور المستخدم القادم من الخادم.
+ * إعداد عنوان الخادم (عند الحاجة) ← دخول حقيقي ← لوحة الدور بهوية موحّدة
+ * مع دعم الوضع الداكن والفاتح وقائمة عائمة مصقولة للتحكم بالجلسة والخادم.
  */
 @Composable
 fun B2bRoot() {
     val context = LocalContext.current
-
     val state = remember { B2bState(context.applicationContext) }
     LaunchedEffect(Unit) { state.bootstrap() }
 
-    DollarTheme {
+    val view = LocalView.current
+    val isDark = state.darkTheme
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !isDark
+            controller.isAppearanceLightNavigationBars = !isDark
+        }
+    }
+
+    DollarTheme(darkTheme = isDark, role = state.user?.role) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            val user = state.user
-            when {
-                state.serverSettingsOpen -> ServerSettingsScreen(state)
-                state.bootstrapping -> B2bSplash()
-                state.offlineWarning != null && state.token != null -> B2bOfflineScreen(state)
-                user == null -> UserLoginScreen(state)
-                else -> B2bShell(state)
+            val routeKey = when {
+                state.serverSettingsOpen -> "SERVER"
+                state.bootstrapping -> "SPLASH"
+                state.offlineWarning != null && state.token != null -> "OFFLINE"
+                state.user == null -> "LOGIN"
+                else -> "SHELL_${state.user?.role}"
+            }
+            AnimatedContent(
+                targetState = routeKey,
+                transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(180)) },
+                label = "b2bRootRoute"
+            ) { key ->
+                when {
+                    key == "SERVER" -> ServerSettingsScreen(state)
+                    key == "SPLASH" -> B2bSplash()
+                    key == "OFFLINE" -> B2bOfflineScreen(state)
+                    key == "LOGIN" -> UserLoginScreen(state)
+                    else -> B2bShell(state)
+                }
             }
         }
     }
@@ -65,24 +113,48 @@ fun B2bRoot() {
 
 @Composable
 private fun B2bSplash() {
+    val semantics = DollarTokens.semantics
     Box(
         Modifier
             .fillMaxSize()
-            .background(Pal.Black),
+            .background(semantics.heroBrush)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(horizontal = 32.dp)
+        ) {
             Box(
                 Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(Pal.goldBrush),
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(semantics.accentBrush),
                 contentAlignment = Alignment.Center
             ) {
-                Text("$", color = Pal.Black, fontWeight = FontWeight.Black, fontSize = 26.sp)
+                Text("$", color = semantics.onAccent, fontWeight = FontWeight.Black, fontSize = 34.sp)
             }
-            Spacer(Modifier.height(16.dp))
-            CircularProgressIndicator(color = Pal.Gold, strokeWidth = 2.dp)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "DOLLAR",
+                    color = Color(0xFFF5F2EC),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 3.sp
+                )
+                Text(
+                    "منصّة التجارة والمحاسبة المؤسسية",
+                    color = Color(0xFFA9B5C4),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            EnterpriseShimmerCard(
+                modifier = Modifier.width(200.dp),
+                lines = 1,
+                height = 36.dp
+            )
         }
     }
 }
@@ -98,52 +170,142 @@ private fun roleLabel(role: String): String = when (role) {
     else -> role
 }
 
-/** القشرة: شريط علوي ثابت + محتوى لوحة الدور. */
+private enum class TopMenuAction { THEME, SERVER, REFRESH, LOGOUT }
+
+/** القشرة: شريط علوي مصقول مع قائمة عائمة + محتوى لوحة الدور. */
 @Composable
 private fun B2bShell(state: B2bState) {
     val user = state.user ?: return
+    val semantics = DollarTokens.semantics
+    val role = DollarTokens.role
+    var menuExpanded by remember { mutableStateOf(false) }
+    var confirmLogout by remember { mutableStateOf(false) }
+
     DisposableEffect(state, state.token) {
         if (!state.token.isNullOrBlank()) state.startRealtime() else state.stopRealtime()
         onDispose { state.stopRealtime() }
     }
+
     Column(
         Modifier
             .fillMaxSize()
-            .background(Pal.Black)
+            .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Pal.Onyx)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            tonalElevation = 2.dp
         ) {
-            Box(
-                Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(Pal.goldBrush),
-                contentAlignment = Alignment.Center
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
             ) {
-                Text("$", color = Pal.Black, fontWeight = FontWeight.Black, fontSize = 17.sp)
-            }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(roleLabel(user.role), color = Pal.GoldSoft, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(user.name, color = Pal.Muted, fontSize = 11.sp)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(if (state.realtime.connected) Pal.Success else Pal.Muted))
-                Text(if (state.realtime.connected) "Live" else "Offline", color = if (state.realtime.connected) Pal.Success else Pal.Muted, fontSize = 10.sp)
-            }
-            TextButton(onClick = state::openServerSettings) {
-                Text("الخادم", color = Pal.GoldSoft, fontSize = 11.sp)
-            }
-            Spacer(Modifier.width(10.dp))
-            TextButton(onClick = { state.logout() }) {
-                Icon(Icons.Default.Logout, contentDescription = "خروج", tint = Pal.Muted, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("خروج", color = Pal.Muted, fontSize = 12.sp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(role.primary, semantics.accent)
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "$",
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 19.sp
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            roleLabel(user.role),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            user.name.ifBlank { user.username },
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    EnterpriseLivePill(connected = state.realtime.connected)
+                    Spacer(Modifier.width(8.dp))
+                    EnterpriseIconAction(
+                        icon = if (state.darkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                        contentDescription = if (state.darkTheme) "التبديل للوضع الفاتح" else "التبديل للوضع الداكن",
+                        onClick = state::toggleTheme,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Box {
+                        EnterpriseIconAction(
+                            icon = Icons.Rounded.MoreVert,
+                            contentDescription = "قائمة الخيارات",
+                            onClick = { menuExpanded = true },
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                        EnterpriseFloatingDropdown(
+                            expanded = menuExpanded,
+                            onDismiss = { menuExpanded = false },
+                            options = listOf(
+                                FloatingMenuOption(
+                                    value = TopMenuAction.THEME,
+                                    label = if (state.darkTheme) "الوضع الفاتح" else "الوضع الداكن",
+                                    subtitle = "تبديل مظهر التطبيق فوراً",
+                                    icon = if (state.darkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode
+                                ),
+                                FloatingMenuOption(
+                                    value = TopMenuAction.SERVER,
+                                    label = "إعدادات الخادم",
+                                    subtitle = state.serverUrl.ifBlank { "غير مضبوط" },
+                                    icon = Icons.Rounded.Dns
+                                ),
+                                FloatingMenuOption(
+                                    value = TopMenuAction.REFRESH,
+                                    label = "تحديث الاتصال الحي",
+                                    subtitle = "إعادة مزامنة الجلسة الآن",
+                                    icon = Icons.Rounded.Refresh
+                                ),
+                                FloatingMenuOption(
+                                    value = TopMenuAction.LOGOUT,
+                                    label = "تسجيل الخروج",
+                                    subtitle = "إنهاء الجلسة الحالية بأمان",
+                                    icon = Icons.AutoMirrored.Rounded.Logout,
+                                    isDanger = true
+                                )
+                            ),
+                            onSelect = { action ->
+                                when (action) {
+                                    TopMenuAction.THEME -> state.toggleTheme()
+                                    TopMenuAction.SERVER -> state.openServerSettings()
+                                    TopMenuAction.REFRESH -> {
+                                        state.stopRealtime()
+                                        state.startRealtime()
+                                        state.retryBootstrap()
+                                    }
+                                    TopMenuAction.LOGOUT -> confirmLogout = true
+                                }
+                            }
+                        )
+                    }
+                }
+                HorizontalDivider(color = semantics.hairline)
             }
         }
 
@@ -158,18 +320,34 @@ private fun B2bShell(state: B2bState) {
             }
         }
     }
+
+    KitDialogConfirm(
+        show = confirmLogout,
+        title = "تأكيد تسجيل الخروج",
+        message = "هل تريد إنهاء جلستك الحالية والعودة إلى شاشة الدخول؟",
+        confirmText = "خروج",
+        danger = true,
+        onConfirm = {
+            confirmLogout = false
+            state.logout()
+        },
+        onDismiss = { confirmLogout = false }
+    )
 }
 
 @Composable
 private fun NoDashboard(state: B2bState) {
-    Column(
+    Box(
         Modifier
             .fillMaxSize()
             .padding(24.dp),
-        verticalArrangement = Arrangement.Center
+        contentAlignment = Alignment.Center
     ) {
-        Text("لا توجد لوحة مخصّصة لدورك بعد.", color = Pal.Muted, fontSize = 14.sp)
-        Spacer(Modifier.height(12.dp))
-        B2bGhostButton(text = "تسجيل الخروج") { state.logout() }
+        EnterpriseStatePanel(
+            title = "لا توجد لوحة مخصّصة لدورك",
+            subtitle = "تواصل مع مدير النظام لتعيين صلاحية نشطة لحسابك.",
+            actionLabel = "تسجيل الخروج",
+            onAction = { state.logout() }
+        )
     }
 }

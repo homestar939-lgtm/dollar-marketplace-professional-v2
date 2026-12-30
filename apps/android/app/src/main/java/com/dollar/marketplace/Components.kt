@@ -2,7 +2,12 @@ package com.dollar.marketplace
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -52,7 +57,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,7 +80,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import kotlinx.coroutines.delay
 
 /* ============================================================================
  *  تفاعلات الضغط — نابضة بحركة سبرينغ + توهّج ذهبي عند الضغط
@@ -846,14 +849,16 @@ fun LoadingBar(visible: Boolean, modifier: Modifier = Modifier) {
 /** شريط تقدم متحرّك داخل شريط أفقي (مؤشر تمرير ذهبي). */
 @Composable
 fun ShimmerStrip(modifier: Modifier = Modifier, height: Dp = 96.dp) {
-    var shift by remember { mutableStateOf(0f) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(16)
-            shift += 0.02f
-            if (shift > 1.6f) shift = -0.6f
-        }
-    }
+    val transition = rememberInfiniteTransition(label = "shimmer-transition")
+    val shift by transition.animateFloat(
+        initialValue = -0.6f,
+        targetValue = 1.6f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1_400, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmer-offset"
+    )
     Box(
         modifier
             .height(height)
